@@ -80,4 +80,7 @@ node_modules/
 # Backup files
 *.bak
 *.old
-*.orig
+*.orignode_modules/ 
+backend/node_modules/ 
+package-lock.json 
+backend/package-lock.json 
