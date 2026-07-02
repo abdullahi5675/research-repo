@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Details - Research Repository</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">University Research Repository</a>
+        <div class="navbar-menu"></div>
+    </nav>
+
+    <div class="container">
+        <div id="loading" class="spinner"></div>
+        <div id="successMsg" style="display:none;" class="alert alert-success"></div>
+        <div id="projectDetails" style="display:none;"></div>
+        <div id="error" style="display:none;" class="alert alert-error"></div>
+    </div>
+
+    <!-- Rejection Reason Modal -->
+    <div id="rejectModal" class="modal">
+        <div class="modal-content">
+            <button class="close" onclick="closeModal()" aria-label="Close">&times;</button>
+            <h3 class="modal-title">Reject Submitted Project</h3>
+            <div class="form-group">
+                <label for="rejectReason">Reason for Rejection</label>
+                <textarea id="rejectReason" rows="5"
+                    placeholder="Provide a clear and detailed explanation for the rejection. This will be communicated to the student."></textarea>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-danger" onclick="submitRejection()">Confirm Rejection</button>
+                <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <p>University Research Repository &mdash; Final Year Project Management System</p>
+    </footer>
+
+    <script>
+        let currentProjectId = null;
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        async function loadProject() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const projectId = urlParams.get('id');
+
+            if (!projectId) {
+                showError('No project ID provided.');
+                return;
+            }
+
+            currentProjectId = projectId;
+
+            const token = localStorage.getItem('token');
+            const headers = {};
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}`, { headers });
+                const project = await response.json();
+
+                if (response.ok) {
+                    displayProject(project);
+                } else {
+                    showError(project.error || 'Project not found or not yet approved.');
+                }
+            } catch (error) {
+                showError('Error loading project details. Please try again.');
+            }
+        }
+
+        function displayProject(project) {
+            document.getElementById('loading').style.display = 'none';
+
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const isReviewer = user.role === 'admin' || user.role === 'lecturer';
+            const isPending  = project.status === 'pending';
+
+            const keywords = (project.keywords || []).map(k =>
+                `<span class="keyword-tag">${k}</span>`
+            ).join('');
+
+            const coAuthors = project.co_authors
+                ? `<p><strong>Co-Authors:</strong> ${project.co_authors}</p>` : '';
+
+            // Status badge (visible to reviewers for pending projects)
+            const statusBadge = isReviewer && isPending
+                ? `<span class="badge badge-pending" style="margin-left:12px;">Pending Review</span>` : '';
+
+            // Download / view document button
+            const docBtn = `<a href="/${project.file_path}" target="_blank" class="btn" style="margin-right:8px;">View / Download Document</a>`;
+
+            // Inline review panel — only for reviewers viewing a pending project
+            const reviewPanel = (isReviewer && isPending) ? `
+                <div class="card" style="border-top:4px solid var(--gold); margin-top:28px;">
+                    <div class="card-header">
+                        <h3>Review Actions</h3>
+                    </div>
+                    <p style="font-size:0.9rem; color:var(--text-mid); margin-bottom:18px;">
+                        This project is awaiting your review. Please read the abstract and download the document before making a decision.
+                    </p>
+                    <div class="btn-group">
+                        <button class="btn btn-success" onclick="approveProject()">Approve Project</button>
+                        <button class="btn btn-danger" onclick="openRejectModal()">Reject Project</button>
+                        <a href="admin-dashboard.html" class="btn btn-outline">Back to Dashboard</a>
+                    </div>
+                </div>` : '';
+
+            const html = `
+                <div class="card">
+                    <h1 style="margin-bottom:6px;">${project.title}${statusBadge}</h1>
+
+                    <div style="margin-bottom:28px;">
+                        <p><strong>Author:</strong> ${project.author_name}</p>
+                        <p><strong>Email:</strong> <a href="mailto:${project.author_email}">${project.author_email}</a></p>
+                        ${coAuthors}
+                        <p><strong>Supervisor:</strong> ${project.supervisor_name}</p>
+                        <p><strong>Department:</strong> ${project.department}</p>
+                        <p><strong>Faculty:</strong> ${project.faculty}</p>
+                        <p><strong>Year:</strong> ${project.submission_year}</p>
+                        ${project.published_at ? `<p><strong>Published:</strong> ${new Date(project.published_at).toLocaleDateString('en-NG', {dateStyle:'medium'})}</p>` : ''}
+                        <p><strong>Views:</strong> ${project.views_count || 0}</p>
+                    </div>
+
+                    <div style="margin-bottom:28px;">
+                        <h3>Abstract</h3>
+                        <p style="line-height:1.8;">${project.abstract}</p>
+                    </div>
+
+                    ${keywords ? `
+                    <div style="margin-bottom:28px;">
+                        <h3>Keywords</h3>
+                        <div class="project-keywords">${keywords}</div>
+                    </div>` : ''}
+
+                    ${docBtn}
+
+                    <div style="margin-top:36px;">
+                        <h3>Contact Author</h3>
+                        <p>For enquiries about this research, please contact the author at:
+                           <a href="mailto:${project.author_email}">${project.author_email}</a>
+                        </p>
+                    </div>
+                </div>
+                ${reviewPanel}
+            `;
+
+            document.getElementById('projectDetails').innerHTML = html;
+            document.getElementById('projectDetails').style.display = 'block';
+        }
+
+        async function approveProject() {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/projects/${currentProjectId}/review`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: 'approved' })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showSuccess('Project approved successfully. It is now publicly visible in the repository.');
+                    // Remove the review panel after action
+                    setTimeout(() => { window.location.href = 'admin-dashboard.html'; }, 2500);
+                } else {
+                    showError(data.error || 'Failed to approve project.');
+                }
+            } catch (e) {
+                showError('Network error. Please try again.');
+            }
+        }
+
+        function openRejectModal() {
+            document.getElementById('rejectModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('rejectModal').style.display = 'none';
+            document.getElementById('rejectReason').value = '';
+        }
+
+        async function submitRejection() {
+            const reason = document.getElementById('rejectReason').value.trim();
+            if (!reason) {
+                alert('Please provide a reason for rejection.');
+                return;
+            }
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/projects/${currentProjectId}/review`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: 'rejected', reviewer_comments: reason })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    closeModal();
+                    showSuccess('Project has been rejected and the author has been notified.');
+                    setTimeout(() => { window.location.href = 'admin-dashboard.html'; }, 2500);
+                } else {
+                    showError(data.error || 'Failed to reject project.');
+                }
+            } catch (e) {
+                showError('Network error. Please try again.');
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            const el = document.getElementById('error');
+            el.textContent = message;
+            el.style.display = 'block';
+        }
+
+        function showSuccess(message) {
+            const el = document.getElementById('successMsg');
+            el.textContent = message;
+            el.style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.onclick = e => {
+            if (e.target === document.getElementById('rejectModal')) closeModal();
+        };
+
+        loadProject();
+    </script>
+
+    <script src="../js/utils.js"></script>
+</body>
+
+</html>

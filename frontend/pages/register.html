@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Research Repository</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">University Research Repository</a>
+        <div class="navbar-menu"></div>
+    </nav>
+
+    <div class="form-container" style="max-width: 620px;">
+        <h2 style="text-align: center; margin-bottom: 6px;">Create an Account</h2>
+        <p class="form-subtitle">Select your account type to begin registration</p>
+
+        <!-- Two-tab Role Switch -->
+        <div class="reg-tabs">
+            <button type="button" class="reg-tab-btn active" onclick="switchTab('academic')">Academic User</button>
+            <button type="button" class="reg-tab-btn" onclick="switchTab('admin')">Administrator</button>
+        </div>
+
+        <!-- =================== ACADEMIC USER FORM (Student / Lecturer) =================== -->
+        <div id="section-academic" class="reg-section active">
+            <form id="registerForm">
+
+                <div class="form-group">
+                    <label for="full_name">Full Name</label>
+                    <input type="text" id="full_name" required
+                           placeholder="Surname, First Name and Middle Name (as on ID)">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">University Email Address</label>
+                    <input type="email" id="email" required
+                           placeholder="Your institutional email address (e.g. you@university.edu.ng)">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password <small>(minimum 6 characters)</small></label>
+                    <input type="password" id="password" required minlength="6"
+                           placeholder="Enter a secure password of at least 6 characters">
+                </div>
+
+                <div class="form-group">
+                    <label for="role">I am registering as a</label>
+                    <select id="role" required>
+                        <option value="">-- Select your role --</option>
+                        <option value="student">Student</option>
+                        <option value="lecturer">Lecturer</option>
+                    </select>
+                    <span class="form-hint">Select Student if you are submitting a final year project. Select Lecturer if you are an academic staff member.</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="faculty">Faculty</label>
+                    <select id="faculty" required>
+                        <option value="">-- Select your faculty --</option>
+                        <option value="Science">Science</option>
+                        <option value="Engineering">Engineering</option>
+                        <option value="Arts">Arts</option>
+                        <option value="Social Sciences">Social Sciences</option>
+                        <option value="Medicine">Medicine</option>
+                        <option value="Agriculture">Agriculture</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <input type="text" id="department" required
+                           placeholder="Enter your department (e.g., Computer Science, Microbiology)">
+                </div>
+
+                <!-- Student-only -->
+                <div class="form-group" id="studentField" style="display:none;">
+                    <label for="matric_number">Matriculation Number</label>
+                    <input type="text" id="matric_number"
+                           placeholder="Your matriculation number as issued by the Registrar (e.g., 19/CSC/1234)">
+                </div>
+
+                <!-- Lecturer-only -->
+                <div class="form-group" id="lecturerField" style="display:none;">
+                    <label for="staff_number">Staff / Employee Number</label>
+                    <input type="text" id="staff_number"
+                           placeholder="Your staff number as issued by the Personnel Department (e.g., SS/UNIV/0042)">
+                </div>
+
+                <button type="submit" class="btn" style="width: 100%; margin-top:8px;">Register</button>
+            </form>
+        </div>
+
+        <!-- =================== ADMINISTRATOR FORM =================== -->
+        <div id="section-admin" class="reg-section">
+            <form id="adminRegisterForm">
+
+                <div class="form-group">
+                    <label for="admin_full_name">Full Name</label>
+                    <input type="text" id="admin_full_name" required
+                           placeholder="Surname, First Name and Middle Name (as it appears on your ID card)">
+                </div>
+
+                <div class="form-group">
+                    <label for="admin_email">Official Email Address</label>
+                    <input type="email" id="admin_email" required
+                           placeholder="Your official government or institutional email address">
+                </div>
+
+                <div class="form-group">
+                    <label for="admin_password">Password <small>(minimum 6 characters)</small></label>
+                    <input type="password" id="admin_password" required minlength="6"
+                           placeholder="Enter a secure password of at least 6 characters">
+                </div>
+
+                <div class="form-group">
+                    <label for="admin_id_number">Civil Servant / Government ID Card Number</label>
+                    <input type="text" id="admin_id_number" required
+                           placeholder="Enter the ID number exactly as printed on your government-issued ID card">
+                    <span class="form-hint">This is the unique identification number issued to you as a civil servant, found on your official ID card.</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="admin_designation">Designation / Job Title</label>
+                    <input type="text" id="admin_designation" required
+                           placeholder="Your official designation as it appears on your appointment letter (e.g., Deputy Registrar, ICT Officer)">
+                </div>
+
+                <button type="submit" class="btn" style="width: 100%; margin-top:8px;">Register as Administrator</button>
+            </form>
+        </div>
+
+        <p style="text-align: center; margin-top: 20px;">
+            Already have an account? <a href="login.html">Sign in here</a>
+        </p>
+
+        <div id="message" style="margin-top: 20px;"></div>
+    </div>
+
+    <footer class="site-footer">
+        <p>University Research Repository &mdash; Final Year Project Management System</p>
+    </footer>
+
+    <script>
+        /* ---- Tab switching ---- */
+        function switchTab(tab) {
+            document.querySelectorAll('.reg-tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.reg-section').forEach(s => s.classList.remove('active'));
+
+            if (tab === 'admin') {
+                document.querySelectorAll('.reg-tab-btn')[1].classList.add('active');
+                document.getElementById('section-admin').classList.add('active');
+            } else {
+                document.querySelectorAll('.reg-tab-btn')[0].classList.add('active');
+                document.getElementById('section-academic').classList.add('active');
+            }
+
+            document.getElementById('message').innerHTML = '';
+        }
+
+        /* ---- Show/hide student vs lecturer ID field ---- */
+        document.getElementById('role').addEventListener('change', function () {
+            const role = this.value;
+            const sf = document.getElementById('studentField');
+            const lf = document.getElementById('lecturerField');
+            const mn = document.getElementById('matric_number');
+            const sn = document.getElementById('staff_number');
+
+            if (role === 'student') {
+                sf.style.display = 'block';
+                lf.style.display = 'none';
+                mn.required = true;
+                sn.required = false;
+            } else if (role === 'lecturer') {
+                sf.style.display = 'none';
+                lf.style.display = 'block';
+                mn.required = false;
+                sn.required = true;
+            } else {
+                sf.style.display = 'none';
+                lf.style.display = 'none';
+                mn.required = false;
+                sn.required = false;
+            }
+        });
+
+        /* ---- Academic User registration ---- */
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const role = document.getElementById('role').value;
+            if (!role) {
+                document.getElementById('message').innerHTML =
+                    '<div class="alert alert-error">Please select your role (Student or Lecturer).</div>';
+                return;
+            }
+
+            const userData = {
+                full_name:  document.getElementById('full_name').value,
+                email:      document.getElementById('email').value,
+                password:   document.getElementById('password').value,
+                role,
+                faculty:    document.getElementById('faculty').value,
+                department: document.getElementById('department').value
+            };
+
+            if (role === 'student') {
+                userData.matric_number = document.getElementById('matric_number').value;
+            } else if (role === 'lecturer') {
+                userData.staff_number = document.getElementById('staff_number').value;
+            }
+
+            await submitRegistration('/api/auth/register', userData);
+        });
+
+        /* ---- Administrator registration ---- */
+        document.getElementById('adminRegisterForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const adminData = {
+                full_name:       document.getElementById('admin_full_name').value,
+                email:           document.getElementById('admin_email').value,
+                password:        document.getElementById('admin_password').value,
+                admin_id_number: document.getElementById('admin_id_number').value,
+                designation:     document.getElementById('admin_designation').value,
+                role:            'admin'
+            };
+
+            await submitRegistration('/api/auth/register-admin', adminData);
+        });
+
+        /* ---- Shared submit helper ---- */
+        async function submitRegistration(endpoint, payload) {
+            document.getElementById('message').innerHTML =
+                '<div class="alert alert-info">Processing registration, please wait...</div>';
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    window.location.href = data.user.role === 'admin'
+                        ? 'admin-dashboard.html'
+                        : 'user-dashboard.html';
+                } else {
+                    const errorMsg = data.errors ? data.errors[0].msg : data.error;
+                    document.getElementById('message').innerHTML =
+                        `<div class="alert alert-error">${errorMsg || 'Registration failed. Please check your details and try again.'}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('message').innerHTML =
+                    '<div class="alert alert-error">Network error. Please check your connection and try again.</div>';
+            }
+        }
+    </script>
+
+    <script src="../js/utils.js"></script>
+</body>
+
+</html>

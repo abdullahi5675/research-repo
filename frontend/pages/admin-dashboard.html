@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration Dashboard - Research Repository</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">University Research Repository</a>
+        <div class="navbar-menu"></div>
+    </nav>
+
+    <div class="page-header">
+        <div class="page-header-inner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+                <h2>Administration Dashboard</h2>
+                <p>Review and manage submitted research projects</p>
+            </div>
+            <button class="btn btn-outline" style="border-color:#c5d0e8; color:#c5d0e8;" onclick="logout()">Sign Out</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Statistics Summary -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">Pending Reviews</div>
+                <div class="stat-value" id="pendingCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Approved Projects</div>
+                <div class="stat-value" id="approvedCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Users</div>
+                <div class="stat-value" id="totalUsers">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Views</div>
+                <div class="stat-value" id="totalViews">0</div>
+            </div>
+        </div>
+
+        <!-- Pending Projects -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Pending Project Reviews</h3>
+            </div>
+            <div id="pendingList"></div>
+        </div>
+    </div>
+
+    <!-- Rejection Modal -->
+    <div id="rejectModal" class="modal">
+        <div class="modal-content">
+            <button class="close" onclick="closeModal()" aria-label="Close">&times;</button>
+            <h3 class="modal-title">Reject Submitted Project</h3>
+            <div class="form-group">
+                <label for="rejectReason">Reason for Rejection</label>
+                <textarea id="rejectReason" rows="5"
+                    placeholder="Provide a clear and detailed explanation for the rejection. This will be communicated to the student."></textarea>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-danger" onclick="submitRejection()">Confirm Rejection</button>
+                <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <p>University Research Repository &mdash; Final Year Project Management System</p>
+    </footer>
+
+    <script>
+        // Local logout — also defined in utils.js but kept here for reliability
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        let currentProjectId = null;
+
+        async function loadDashboard() {
+            const token = localStorage.getItem('token');
+            const user  = JSON.parse(localStorage.getItem('user') || '{}');
+
+            if (!token || (user.role !== 'admin' && user.role !== 'lecturer')) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/admin/pending-projects', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const projects = await response.json();
+                document.getElementById('pendingCount').textContent = projects.length;
+
+                const listEl = document.getElementById('pendingList');
+
+                if (projects.length === 0) {
+                    listEl.innerHTML = '<p class="alert alert-info">There are no pending projects awaiting review at this time.</p>';
+                } else {
+                    let html = '';
+                    projects.forEach(project => {
+                        const keywords = (project.keywords || [])
+                            .map(k => `<span class="keyword-tag">${k}</span>`).join('');
+
+                        html += `
+                        <div class="project-review-item">
+                            <h4>${project.title}</h4>
+                            <table>
+                                <tr><td>Author</td><td>${project.author_name} &lt;${project.author_email}&gt;</td></tr>
+                                <tr><td>Supervisor</td><td>${project.supervisor_name}</td></tr>
+                                <tr><td>Department</td><td>${project.department}, Faculty of ${project.faculty}</td></tr>
+                                <tr><td>Submitted</td><td>${new Date(project.created_at).toLocaleString('en-NG', {dateStyle:'medium', timeStyle:'short'})}</td></tr>
+                            </table>
+                            <div style="margin-bottom:12px;">
+                                <strong style="font-size:0.8rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-mid);">Abstract</strong>
+                                <p style="margin-top:6px; font-size:0.875rem;">${project.abstract}</p>
+                            </div>
+                            ${keywords ? `<div class="project-keywords" style="margin-bottom:14px;">${keywords}</div>` : ''}
+                            <div class="btn-group">
+                                <a href="project.html?id=${project.id}" target="_blank" class="btn btn-sm btn-outline">View Details</a>
+                                <button class="btn btn-sm btn-success" onclick="approveProject(${project.id})">Approve</button>
+                                <button class="btn btn-sm btn-danger" onclick="openRejectModal(${project.id})">Reject</button>
+                            </div>
+                        </div>`;
+                    });
+                    listEl.innerHTML = html;
+                }
+            } catch (error) {
+                document.getElementById('pendingList').innerHTML =
+                    '<div class="alert alert-error">Error loading pending projects. Please refresh the page.</div>';
+            }
+
+            if (user.role === 'admin') {
+                try {
+                    const statsRes = await fetch('/api/admin/statistics', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const stats = await statsRes.json();
+                    document.getElementById('approvedCount').textContent = stats.approved_projects || 0;
+                    document.getElementById('totalUsers').textContent    = stats.total_users || 0;
+                    document.getElementById('totalViews').textContent    = stats.total_views || 0;
+                } catch (e) { /* stats optional */ }
+            }
+        }
+
+        async function approveProject(id) {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`/api/admin/projects/${id}/review`, {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'approved' })
+            });
+            if (res.ok) { alert('Project approved successfully.'); loadDashboard(); }
+            else { const d = await res.json(); alert('Error: ' + d.error); }
+        }
+
+        function openRejectModal(id) {
+            currentProjectId = id;
+            document.getElementById('rejectModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('rejectModal').style.display = 'none';
+            document.getElementById('rejectReason').value = '';
+        }
+
+        async function submitRejection() {
+            const reason = document.getElementById('rejectReason').value.trim();
+            if (!reason) { alert('Please provide a reason for rejection.'); return; }
+            const token = localStorage.getItem('token');
+            const res = await fetch(`/api/admin/projects/${currentProjectId}/review`, {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'rejected', reviewer_comments: reason })
+            });
+            if (res.ok) { alert('Project rejected.'); closeModal(); loadDashboard(); }
+            else { const d = await res.json(); alert('Error: ' + d.error); }
+        }
+
+        window.onclick = e => {
+            if (e.target === document.getElementById('rejectModal')) closeModal();
+        };
+
+        loadDashboard();
+    </script>
+
+    <script src="../js/utils.js"></script>
+</body>
+</html>

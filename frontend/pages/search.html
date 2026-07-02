@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Projects - Research Repository</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">University Research Repository</a>
+        <div class="navbar-menu"></div>
+    </nav>
+
+    <div class="page-header">
+        <div class="page-header-inner">
+            <h2>Search Research Projects</h2>
+            <p>Search by title, abstract, keywords, department or submission year</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Search Bar -->
+        <div class="card" style="margin-bottom: 20px;">
+            <form id="searchForm">
+                <div class="search-bar-wrapper">
+                    <input type="text" id="query"
+                           placeholder="Search by title, abstract or keywords...">
+                    <select id="department">
+                        <option value="">All Departments</option>
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Electrical Engineering">Electrical Engineering</option>
+                        <option value="Mechanical Engineering">Mechanical Engineering</option>
+                        <option value="Economics">Economics</option>
+                        <option value="Mass Communication">Mass Communication</option>
+                    </select>
+                    <input type="number" id="year" placeholder="Year" min="2000" max="2100" style="max-width:110px;">
+                    <button type="submit" class="btn">Search</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="loading" style="display:none;" class="spinner"></div>
+        <div id="results"></div>
+        <div id="pagination" class="btn-group" style="justify-content:center; margin-top:20px;"></div>
+    </div>
+
+    <footer class="site-footer">
+        <p>University Research Repository &mdash; Final Year Project Management System</p>
+    </footer>
+
+    <script>
+        let currentPage = 1;
+
+        async function searchProjects(page = 1) {
+            const query      = document.getElementById('query').value;
+            const department = document.getElementById('department').value;
+            const year       = document.getElementById('year').value;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('pagination').innerHTML = '';
+
+            let url = `/api/projects/search?page=${page}`;
+            if (query)      url += `&query=${encodeURIComponent(query)}`;
+            if (department) url += `&department=${encodeURIComponent(department)}`;
+            if (year)       url += `&year=${year}`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                document.getElementById('loading').style.display = 'none';
+
+                if (data.projects && data.projects.length > 0) {
+                    displayResults(data.projects);
+                    setupPagination(data.page, data.totalPages);
+                } else {
+                    document.getElementById('results').innerHTML =
+                        '<div class="alert alert-info">No projects found matching your search criteria.</div>';
+                }
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results').innerHTML =
+                    '<div class="alert alert-error">Error searching projects. Please try again.</div>';
+            }
+        }
+
+        function displayResults(projects) {
+            let html = '<div class="project-grid">';
+            projects.forEach(project => {
+                const keywords = (project.keywords || []).slice(0, 5)
+                    .map(k => `<span class="keyword-tag">${k}</span>`).join('');
+
+                html += `
+                <div class="project-card" onclick="viewProject(${project.id})" style="cursor:pointer;">
+                    <div class="project-title">${project.title}</div>
+                    <div class="project-meta">
+                        <strong>Author:</strong> ${project.author_name} &nbsp;|&nbsp;
+                        <strong>Department:</strong> ${project.department} &nbsp;|&nbsp;
+                        <strong>Year:</strong> ${project.submission_year || 'N/A'}
+                    </div>
+                    <div class="project-abstract">
+                        ${project.abstract.substring(0, 220)}...
+                    </div>
+                    <div class="project-keywords">${keywords}</div>
+                    <div class="project-meta">Views: ${project.views_count || 0}</div>
+                </div>`;
+            });
+            html += '</div>';
+            document.getElementById('results').innerHTML = html;
+        }
+
+        function setupPagination(current, total) {
+            let html = '';
+            if (current > 1)     html += `<button class="btn btn-sm btn-outline" onclick="searchProjects(${current - 1})">Previous</button>`;
+            html += `<span style="padding: 8px 12px; font-size:0.875rem;">Page ${current} of ${total}</span>`;
+            if (current < total) html += `<button class="btn btn-sm btn-outline" onclick="searchProjects(${current + 1})">Next</button>`;
+            document.getElementById('pagination').innerHTML = html;
+        }
+
+        function viewProject(id) {
+            window.location.href = `project.html?id=${id}`;
+        }
+
+        document.getElementById('searchForm').addEventListener('submit', e => {
+            e.preventDefault();
+            currentPage = 1;
+            searchProjects(1);
+        });
+
+        searchProjects(1);
+    </script>
+
+    <script src="../js/utils.js"></script>
+</body>
+</html>

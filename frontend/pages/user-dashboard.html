@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Dashboard - Research Repository</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">University Research Repository</a>
+        <div class="navbar-menu"></div>
+    </nav>
+
+    <div class="page-header">
+        <div class="page-header-inner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+                <h2 id="dashboardTitle">My Dashboard</h2>
+                <p>View and manage your submitted research projects</p>
+            </div>
+            <button class="btn btn-outline" style="border-color:#c5d0e8; color:#c5d0e8;" onclick="logout()">Sign Out</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <h3>Submitted Projects</h3>
+            </div>
+            <div id="myProjects"></div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <p>University Research Repository &mdash; Final Year Project Management System</p>
+    </footer>
+
+    <script>
+        // Local logout — also defined in utils.js but kept here for reliability
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        async function loadMyProjects() {
+            const token = localStorage.getItem('token');
+            const user  = JSON.parse(localStorage.getItem('user') || '{}');
+
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            if (user.full_name) {
+                document.getElementById('dashboardTitle').textContent = `Welcome, ${user.full_name}`;
+            }
+
+            try {
+                const response = await fetch('/api/projects/user/me', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const projects = await response.json();
+                const container = document.getElementById('myProjects');
+
+                if (projects.length === 0) {
+                    container.innerHTML = `
+                        <p>You have not submitted any projects yet.</p>
+                        <a href="upload.html" class="btn" style="margin-top: 10px;">Submit a Project</a>
+                    `;
+                } else {
+                    let html = '';
+                    projects.forEach(project => {
+                        let badgeClass  = 'badge-pending';
+                        let statusText  = 'Pending Review';
+                        let rejectNote  = '';
+
+                        if (project.status === 'approved') {
+                            badgeClass = 'badge-approved';
+                            statusText = 'Approved';
+                        } else if (project.status === 'rejected') {
+                            badgeClass = 'badge-rejected';
+                            statusText = 'Rejected';
+                            rejectNote = `<p class="alert alert-error" style="margin-top:8px; font-size:0.85rem;">
+                                <strong>Reviewer Comments:</strong> ${project.reviewer_comments || 'No reason provided.'}
+                            </p>`;
+                        }
+
+                        html += `
+                        <div class="project-review-item">
+                            <h4>${project.title}</h4>
+                            <table>
+                                <tr><td>Status</td><td><span class="badge ${badgeClass}">${statusText}</span></td></tr>
+                                <tr><td>Submitted</td><td>${new Date(project.created_at).toLocaleDateString('en-NG', {dateStyle:'medium'})}</td></tr>
+                                ${project.published_at ? `<tr><td>Published</td><td>${new Date(project.published_at).toLocaleDateString('en-NG', {dateStyle:'medium'})}</td></tr>` : ''}
+                                <tr><td>Views</td><td>${project.views_count || 0}</td></tr>
+                                <tr><td>Downloads</td><td>${project.downloads_count || 0}</td></tr>
+                            </table>
+                            ${rejectNote}
+                            ${project.status === 'approved'
+                                ? `<a href="/${project.file_path}" target="_blank" class="btn btn-sm" style="margin-top:8px;">View Document</a>`
+                                : ''
+                            }
+                        </div>`;
+                    });
+                    container.innerHTML = html;
+                }
+            } catch (error) {
+                document.getElementById('myProjects').innerHTML =
+                    '<div class="alert alert-error">Error loading your projects. Please refresh the page.</div>';
+            }
+        }
+
+        loadMyProjects();
+    </script>
+
+    <script src="../js/utils.js"></script>
+</body>
+</html>
